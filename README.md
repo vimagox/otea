@@ -41,7 +41,7 @@ open mytown/briefs/               # one brief per day it runs
 Every command takes the watch folder as its last argument, and uses the current folder without one.
 
 ```sh
-otea collect [dir] [--only rss,reddit,legistar,hn,inbox]
+otea collect [dir] [--only rss,reddit,legistar,hn,boards,inbox]
 otea extract [dir] [--limit 40]       # a small test batch
 otea brief   [dir] [--days 7]
 otea run     [dir] [--days 7]         # collect + extract + brief
@@ -73,7 +73,10 @@ data/otea.db        the SQLite store (keep it out of git)
 - `[findings]`: which field is the record's `summary`, which is its `quote` (text copied from the source), which ranks the brief (`rank`) and which groups `status` and record tags (`group`).
 - `[brief]`: `heading`, and `findings_name`, the word the brief prompt uses for the kept items (default `findings`).
 - `[store] path`: where the SQLite file lives, relative to the folder (default `data/otea.db`).
-- Sources: `[[rss]]` (`name`, `url`, optional `kind`), `[reddit] subreddits` (needs `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` in `.env`), `[legistar] client` for public meeting agendas, `[hn]` for the top-level comments of a Hacker News account's newest threads (the jobs template reads "Who is hiring?" this way), and `inbox/`, always on.
+- Sources: `[[rss]]` (`name`, `url`, optional `kind`), `[reddit] subreddits` (needs `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` in `.env`), `[legistar] client` for public meeting agendas, `[hn]` for the top-level comments of a Hacker News account's newest threads (the jobs template reads "Who is hiring?" this way), `[[boards]]` for company job boards (below), and `inbox/`, always on.
+- Company job boards, one `[[boards]]` entry per company, with `name`, `type` and an optional `include`, a regular expression a post's title must match:
+  - `greenhouse`, `lever`, `ashby` or `smartrecruiters` with `company`, the board's id: read through that job board's official public API.
+  - `sitemap` with `url`, the career site's sitemap, and optional `job_links`, a pattern job links match. Each new job page's schema.org `JobPosting` data (JSON-LD or microdata) is read, as search engines read it; the site's `robots.txt` is respected, pages are read a second apart, and at most `max_new` (default 40) per run.
 
 ### The after-brief hook
 

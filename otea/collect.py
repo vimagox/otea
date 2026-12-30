@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 import feedparser
 
 from . import store
+from .boards import collect_boards
 from .fetch import get, get_json
 
 BODY_LIMIT = 1500
@@ -191,12 +192,13 @@ COLLECTORS = {
     "reddit": collect_reddit,
     "legistar": collect_legistar,
     "hn": collect_hn,
+    "boards": collect_boards,
     "inbox": collect_inbox,
 }
 
 
 # Collectors that read their own table in the config, and are skipped without it.
-NEEDS_TABLE = {"reddit", "legistar", "hn"}
+NEEDS_TABLE = {"reddit", "legistar", "hn", "boards"}
 
 
 def collect(db, cfg, run, only=None):
