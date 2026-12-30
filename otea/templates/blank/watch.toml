@@ -1,0 +1,42 @@
+# A blank watch. Add sources, say in [fields] what to keep for each item, and write the two
+# prompts. See the community and jobs templates (`otea init --template ...`) for full examples.
+
+[instance]
+name = "{{name}}"   # first part of every record id
+
+[models]
+backend = "claude-cli"   # or "anthropic-api" (needs otea[api] and ANTHROPIC_API_KEY)
+extract = "sonnet"
+brief = "sonnet"
+
+[collect]
+max_age_days = 14
+
+# What extract keeps for each item. type is "string", "integer", "number" or "boolean".
+[fields.summary]
+type = "string"
+
+[fields.evidence]
+type = "string"
+
+[findings]
+summary = "summary"   # the record's summary and title
+quote = "evidence"    # the record's quote: text copied from the source
+
+[extract]
+prompt = "prompts/extract.md"
+
+[brief]
+prompt = "prompts/brief.md"
+heading = "Brief"
+
+[eval]
+labels = "evals/extract.jsonl"
+
+# Sources. Add as many feeds as you like.
+# [[rss]]
+# name = "A feed"
+# url = "https://example.org/feed/"
+
+# [after_brief]
+# command = ["{python}", "scripts/export.py"]

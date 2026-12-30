@@ -1,0 +1,4 @@
+.env
+data/
+inbox/*
+!inbox/README.md

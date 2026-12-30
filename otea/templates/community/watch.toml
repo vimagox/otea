@@ -1,0 +1,80 @@
+# A community watch: what to collect, what to keep and how to report it.
+# Edit freely; the next run picks it up. Replace the example feeds with your area's local news,
+# forums and public meeting agendas, and name your area in prompts/.
+
+[instance]
+name = "{{name}}"   # first part of every record id
+
+[models]
+backend = "claude-cli"   # or "anthropic-api" (needs otea[api] and ANTHROPIC_API_KEY)
+extract = "sonnet"       # tags every item, so volume matters
+brief = "sonnet"         # one call per brief
+
+[collect]
+max_age_days = 14   # ignore feed entries older than this
+
+# What extract keeps for each item, in this order. Becomes the JSON schema the model must
+# fill; every field is required. type is "string", "integer", "number" or "boolean";
+# enum limits the values.
+[fields.area]
+type = "string"
+
+[fields.category]
+type = "string"
+enum = [
+    "transport", "housing", "health", "jobs_income", "small_business", "education",
+    "childcare_family", "elder_care", "safety", "water_utilities", "environment",
+    "government_services", "digital_access", "food", "other",
+]
+
+[fields.who]
+type = "string"
+
+[fields.problem]
+type = "string"
+
+[fields.evidence]
+type = "string"
+
+[fields.severity]
+type = "integer"
+enum = [1, 2, 3]
+
+# How the fields are used outside extract.
+[findings]
+summary = "problem"   # the record's summary and title
+quote = "evidence"    # the record's quote: text copied from the source
+rank = "severity"     # the brief reads findings highest first
+group = "category"    # record tags and the status breakdown
+
+[extract]
+prompt = "prompts/extract.md"
+
+[brief]
+prompt = "prompts/brief.md"
+heading = "Community brief"
+
+[eval]
+labels = "evals/extract.jsonl"
+
+# Example public feeds. Replace them with your own area's sources.
+[[rss]]
+name = "NPR News"
+url = "https://feeds.npr.org/1001/rss.xml"
+
+[[rss]]
+name = "Grist"
+url = "https://grist.org/feed/"
+
+# Needs REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in .env; skipped without them.
+# [reddit]
+# subreddits = ["yourtown"]
+
+# Public meeting agendas of a city that publishes them on Legistar.
+# [legistar]
+# client = "yourcity"
+# days_back = 8
+
+# Run one command after each brief, with the brief's path as its last argument. No shell.
+# [after_brief]
+# command = ["{python}", "scripts/export.py"]

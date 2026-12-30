@@ -1,0 +1,98 @@
+# A job watch: read public job posts, keep the ones that fit the profile in prompts/extract.md,
+# and write a ranked brief. Each post is stored once by its link, so a brief never repeats a
+# post you have already seen. Run it daily: `otea run --days 1`.
+
+[instance]
+name = "{{name}}"   # first part of every record id
+
+[models]
+backend = "claude-cli"   # or "anthropic-api" (needs otea[api] and ANTHROPIC_API_KEY)
+extract = "sonnet"
+brief = "sonnet"
+
+[collect]
+max_age_days = 35   # a "Who is hiring?" thread stays open about a month
+
+# One field per thing the brief ranks or filters by. Every field is required.
+[fields.company]
+type = "string"
+
+[fields.title]
+type = "string"
+
+[fields.location]
+type = "string"
+
+[fields.remote]
+type = "string"
+enum = ["remote", "hybrid", "onsite", "unknown"]
+
+[fields.pay_min]
+type = "integer"   # yearly, in US dollars; 0 when not listed
+
+[fields.pay_max]
+type = "integer"   # yearly, in US dollars; 0 when not listed
+
+[fields.pay_listed]
+type = "boolean"
+
+[fields.seniority]
+type = "string"
+enum = ["junior", "mid", "senior", "staff", "principal", "lead", "unknown"]
+
+[fields.skills]
+type = "string"    # comma-separated, as the post names them
+
+[fields.fit]
+type = "integer"
+enum = [1, 2, 3, 4, 5]
+
+[fields.why]
+type = "string"    # one sentence on why it fits: the record's summary
+
+[fields.evidence]
+type = "string"    # a short phrase copied from the post: the record's quote
+
+[findings]
+summary = "why"
+quote = "evidence"
+rank = "fit"
+group = "remote"
+
+[extract]
+prompt = "prompts/extract.md"
+
+[brief]
+prompt = "prompts/brief.md"
+heading = "Job brief"
+findings_name = "jobs"
+
+[eval]
+labels = "evals/extract.jsonl"
+
+# Sources: official, public ones only.
+#
+# Hacker News "Ask HN: Who is hiring?", posted monthly by the account whoishiring, read through
+# the official Hacker News API (hacker-news.firebaseio.com). Each top-level comment is a post.
+[hn]
+user = "whoishiring"
+title_prefix = "Ask HN: Who is hiring?"
+threads = 1
+kind = "job"
+
+# Remote job boards that publish RSS feeds for readers.
+[[rss]]
+name = "We Work Remotely: programming"
+url = "https://weworkremotely.com/categories/remote-programming-jobs.rss"
+kind = "job"
+
+# Left out on purpose:
+# - LinkedIn, Indeed, Glassdoor and Wellfound: their pages need a login or their terms forbid
+#   automated reading. Paste posts you find there into inbox/ instead.
+# - Third-party mirrors of Hacker News (such as hnrss.org): the official API gives the same posts.
+# - Company boards on Greenhouse, Lever or Ashby publish public JSON, but Otea has no collector
+#   for them yet; until it does, put their posts in inbox/ or use a board's RSS feed if it has one.
+
+# Run one command after each brief, with the brief's path as its last argument. No shell.
+# [after_brief]
+# command = ["{python}", "scripts/notify.py"]
