@@ -177,6 +177,62 @@ Everything Otea collects was written by someone else, and some of it may try to 
 
 Keep `.env` and `data/` out of git. Otea never prints or records keys.
 
+## Extending Otea
+
+Otea has four layers. Most changes stay in the first two, which hold no code.
+
+| Layer | What it is | Change it to |
+|---|---|---|
+| Watch folder | `watch.toml`, two prompts, eval labels, `inbox/` | follow a new company or feed, add a field, change what counts |
+| Template | a starter watch folder that `otea init` copies (`otea/templates/`) | offer a new kind of watch |
+| Adapter | code for one kind of source (`collect.py`, `boards.py`) or model (`models.py`) | read a new kind of site, or call a new model provider |
+| Core | store, extract, brief, records, evals, CLI and the security model | rarely, and on purpose: every watch depends on it |
+
+### A new source
+
+Try these in order:
+
+1. **It is already covered.** Then it takes a few lines in `watch.toml`: an `[[rss]]` feed, a `[[boards]]` entry for a company on Greenhouse, Lever, Ashby or SmartRecruiters, or a `sitemap` board for a career site whose job pages carry schema.org `JobPosting` data. Many large employers' sites do, whatever job system they run on.
+2. **It has an official public feed or API.** Then it needs an adapter. For a job board, add a reader to `otea/boards.py` that yields posts with `key`, `url`, `title`, `location`, `pay`, `text` and `published`, and register it in `READERS` (or `PAGED`, when it reads page by page and should skip posts already stored). Any other kind of source is a `collect_<name>(db, cfg)` function in `otea/collect.py` that stores items with `store.add_item` and returns `(new, errors)`. Register it in `COLLECTORS`, and in `NEEDS_TABLE` if it reads its own table from `watch.toml`. Add a test with the network mocked, as `tests/test_boards.py` does.
+3. **It needs a login, or its terms forbid automated reading.** Then it is not a source. Paste what you find there into `inbox/`.
+
+An adapter reads only what a site publishes for machines, follows `robots.txt`, keeps its requests few and spaced, and stores no personal details: post authors and recruiters are left out.
+
+### A new kind of watch
+
+A template is a folder in `otea/templates/` with a `watch.toml` (sources and fields), `prompts/extract.md` (what counts), `prompts/brief.md` (how to report it), a few labelled examples in `evals/extract.jsonl` and `inbox/README.md`. Add its name to `TEMPLATES` in `otea/init.py`. No other code changes.
+
+Start a new kind of watch from `otea init --template blank`. It becomes a template when a second watch needs the same shape. A template is copied, so changing it later never changes the watches already made from it.
+
+### A new model provider
+
+A backend is a class in `otea/models.py` with a `name` and one method:
+
+```python
+def ask(self, system, text, *, model, schema=None, timeout=TIMEOUT) -> Reply:
+    ...
+```
+
+`system` is the prompt, `text` is the collected material, and `schema`, when given, is the JSON shape the answer must fit. It returns `Reply(answer, cost_usd, usage)`. Register it in `BACKENDS` in `otea/models.py` and add its name to `BACKENDS` in `otea/config.py`, which checks `watch.toml`; a watch then picks it with `[models] backend`.
+
+A new backend must:
+
+- give the model no tools, and keep outside text in the user message, never in the system prompt;
+- enforce `schema` with the provider's own structured output, and fail on an answer that does not fit;
+- map model names to the provider's model ids explicitly, overridable in `watch.toml`, and report cost from a price table, or tokens only;
+- put its SDK in an optional extra, so other watches do not install it;
+- come with tests that need no network and no key.
+
+Screening quality depends on the model, so run `otea eval` before moving a watch to a new backend or model.
+
+### Steps of your own
+
+To do something after each brief, such as exporting a summary, sending a notification or copying files elsewhere, use the `[after_brief]` hook rather than changing Otea.
+
+### The core
+
+The record format (`records`), the pipeline (collect, extract, brief) and the security model change only on purpose. A new record kind or field goes through a new record-format version, so tools that read records can rely on what they get.
+
 ## Claude Code skill
 
 `skills/otea/SKILL.md` teaches Claude Code to set up a watch folder with you, run it, read a brief and review eval labels one by one. Copy the folder to `~/.claude/skills/otea/` to use it.
