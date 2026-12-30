@@ -3,7 +3,8 @@ import urllib.request
 
 from . import __version__
 
-USER_AGENT = f"otea/{__version__} (+https://vimagox.dev/otea/)"
+# Some public APIs (Legistar among them) refuse a user agent that holds a URL.
+USER_AGENT = f"otea/{__version__} (vimagox.dev/otea)"
 
 
 def get(url, *, headers=None, data=None, timeout=30):
